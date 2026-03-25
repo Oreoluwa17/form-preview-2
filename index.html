@@ -173,25 +173,47 @@ const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'
 const BIN_URL='https://api.jsonbin.io/v3/b';
 let _apiKey='', _binId='';
 
-function getConfig(){ try{ const c=JSON.parse(localStorage.getItem('_fpconf')||'{}'); _apiKey=c.k||''; _binId=c.b||''; }catch{} }
+function getConfig(){
+  try{
+    const c=JSON.parse(localStorage.getItem('_fpconf')||'{}');
+    _apiKey=c.k||''; _binId=c.b||'';
+  }catch{}
+  // also pick up bin from URL (viewer mode — no API key needed for public read)
+  const p=new URLSearchParams(location.search);
+  if(!_binId && p.get('bin')) _binId=decodeURIComponent(p.get('bin'));
+}
 function setConfig(k,b){ _apiKey=k; _binId=b; localStorage.setItem('_fpconf',JSON.stringify({k,b})); }
 
+/* Public read — no API key required (bin must be public) */
 async function cloudLoad(){
-  if(!_apiKey||!_binId) return [];
+  if(!_binId) return [];
   try{
-    const r=await fetch(`${BIN_URL}/${_binId}/latest`,{headers:{'X-Master-Key':_apiKey}});
-    if(!r.ok) return [];
+    // Try with API key first (owner), fall back to no-key public read
+    const headers={'X-Bin-Meta':'false'};
+    if(_apiKey) headers['X-Master-Key']=_apiKey;
+    const r=await fetch(`${BIN_URL}/${_binId}/latest`,{headers});
+    if(!r.ok){
+      // If auth failed and we have a key, re-try without key (public access)
+      if(_apiKey){
+        const r2=await fetch(`${BIN_URL}/${_binId}/latest`,{'X-Bin-Meta':'false'});
+        if(!r2.ok) return [];
+        const d2=await r2.json();
+        return Array.isArray(d2.record?.forms)?d2.record.forms:Array.isArray(d2.forms)?d2.forms:[];
+      }
+      return [];
+    }
     const d=await r.json();
-    return Array.isArray(d.record?.forms)?d.record.forms:[];
+    return Array.isArray(d.record?.forms)?d.record.forms:Array.isArray(d.forms)?d.forms:[];
   }catch{ return []; }
 }
 
+/* Write always requires the master key */
 async function cloudSave(forms){
   if(!_apiKey||!_binId) return false;
   try{
     const r=await fetch(`${BIN_URL}/${_binId}`,{
       method:'PUT',
-      headers:{'Content-Type':'application/json','X-Master-Key':_apiKey},
+      headers:{'Content-Type':'application/json','X-Master-Key':_apiKey,'X-Bin-Meta':'false'},
       body:JSON.stringify({forms})
     });
     return r.ok;
@@ -201,10 +223,18 @@ async function cloudSave(forms){
 async function createBin(apiKey){
   const r=await fetch(BIN_URL,{
     method:'POST',
-    headers:{'Content-Type':'application/json','X-Master-Key':apiKey,'X-Bin-Name':'form-preview','X-Bin-Private':'false'},
+    headers:{
+      'Content-Type':'application/json',
+      'X-Master-Key':apiKey,
+      'X-Bin-Name':'form-preview',
+      'X-Bin-Private':'false'   // public — allows read without API key
+    },
     body:JSON.stringify({forms:[]})
   });
-  if(!r.ok) throw new Error('Invalid API key or JSONBin error ('+r.status+')');
+  if(!r.ok){
+    const t=await r.text();
+    throw new Error('JSONBin error ('+r.status+'): '+t.slice(0,120));
+  }
   const d=await r.json();
   return d.metadata.id;
 }
@@ -426,10 +456,25 @@ async function showView(id) {
 
 async function confirmForm(id){
   const btn=event.target;
+  // If viewer doesn't have the master key, ask for it once
+  if(!_apiKey){
+    const k=prompt('Enter the form owner\'s API key to save your confirmation:');
+    if(!k) return;
+    _apiKey=k.trim();
+  }
   btn.textContent='Saving...';btn.disabled=true;
   const forms=await cloudLoad();
   const i=forms.findIndex(f=>f.id===id);
-  if(i>-1){forms[i].confirmed=true;await cloudSave(forms);}
+  if(i>-1){
+    forms[i].confirmed=true;
+    const ok=await cloudSave(forms);
+    if(!ok){
+      btn.textContent='Confirm form';btn.disabled=false;
+      _apiKey=''; // reset bad key
+      alert('Could not save — the API key may be incorrect.');
+      return;
+    }
+  }
   showView(id);
 }
 
@@ -674,13 +719,11 @@ async function saveSetup(){
 }
 
 /* ── init ── */
-getConfig();
+getConfig();  // loads localStorage config AND picks up ?bin= from URL
 const initId=new URLSearchParams(location.search).get('form');
 if(initId){
-  // viewer — no setup needed, bin ID comes from the URL context
-  // extract bin from URL param if present
-  const initBin=new URLSearchParams(location.search).get('bin');
-  if(initBin&&!_binId){ const k=new URLSearchParams(location.search).get('k')||''; setConfig(k,initBin); }
+  // Viewer mode: bin ID already loaded from URL by getConfig()
+  // No API key required — cloudLoad() does a public read
   showView(initId);
 } else if(!_apiKey||!_binId){
   showSetup();
