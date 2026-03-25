@@ -1,0 +1,692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Form Preview</title>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#fff;--bg2:#f5f5f3;--bg3:#ebebea;
+  --text:#1a1a1a;--text2:#666662;--text3:#999994;
+  --border:rgba(0,0,0,0.12);--border2:rgba(0,0,0,0.22);
+  --blue:#378ADD;--blue-bg:#E6F1FB;--blue-text:#0C447C;
+  --green:#3B6D11;--green-bg:#EAF3DE;--green-text:#27500A;
+  --red:#E24B4A;--red-bg:#FCEBEB;--red-text:#791F1F;
+  --r:8px;--rl:12px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#1e1e1c;--bg2:#2a2a28;--bg3:#333331;
+    --text:#f0f0ee;--text2:#a0a09a;--text3:#666660;
+    --border:rgba(255,255,255,0.12);--border2:rgba(255,255,255,0.22);
+    --blue-bg:#0c2a44;--blue-text:#85B7EB;
+    --green-bg:#1a2e08;--green-text:#C0DD97;
+    --red-bg:#2e1010;--red-text:#F09595;
+  }
+}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.6;min-height:100vh}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:11px 24px;border-bottom:0.5px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:10}
+.brand{font-size:15px;font-weight:500}
+.brand-sub{font-size:11px;color:var(--text2);margin-top:1px}
+.page{max-width:740px;margin:0 auto;padding:2rem 1.25rem 5rem}
+.card{background:var(--bg);border:0.5px solid var(--border);border-radius:var(--rl);padding:1.25rem 1.5rem;margin-bottom:1.25rem}
+h2{font-size:17px;font-weight:500;margin-bottom:.35rem}
+.sub{font-size:13px;color:var(--text2);margin-bottom:1rem}
+.drop{border:1.5px dashed var(--border2);border-radius:var(--r);padding:2.5rem 1rem;text-align:center;cursor:pointer;transition:background .15s}
+.drop:hover,.drop.over{background:var(--bg2)}
+.drop.over{border-color:var(--blue)}
+.drop input{display:none}
+.drop-icon{width:32px;height:32px;margin:0 auto 10px;color:var(--text3)}
+.drop p{font-size:13px;color:var(--text2)}
+.drop strong{color:var(--blue-text)}
+.err-box{font-size:13px;color:var(--red-text);background:var(--red-bg);border-radius:var(--r);padding:8px 12px;margin-top:10px;display:none}
+button{font-family:inherit;font-size:14px;cursor:pointer;border-radius:var(--r);border:0.5px solid var(--border2);background:var(--bg);color:var(--text);padding:7px 16px;transition:background .12s}
+button:hover{background:var(--bg2)}
+button:active{transform:scale(.98)}
+.btn-p{background:var(--text);color:var(--bg);border-color:transparent}
+.btn-p:hover{opacity:.85}
+.btn-sm{font-size:12px;padding:4px 11px}
+.btn-del{color:var(--red-text);border-color:transparent}
+.btn-del:hover{background:var(--red-bg)}
+.flist{display:flex;flex-direction:column;gap:10px}
+.fitem{background:var(--bg2);border:0.5px solid var(--border);border-radius:var(--r);padding:10px 14px}
+.fitem-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fmeta{font-size:12px;color:var(--text2);margin-top:2px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.factions{display:flex;gap:7px;margin-top:8px;flex-wrap:wrap}
+.pill{display:inline-block;font-size:11px;font-weight:500;padding:2px 9px;border-radius:20px}
+.pill-pend{background:var(--bg3);color:var(--text2)}
+.pill-conf{background:var(--green-bg);color:var(--green-text)}
+.share-row{display:flex;align-items:center;gap:8px;background:var(--bg3);border-radius:var(--r);padding:7px 10px;margin-top:8px}
+.share-url{flex:1;font-size:11px;font-family:monospace;color:var(--blue-text);word-break:break-all}
+.empty{text-align:center;padding:3rem 1rem;color:var(--text2);font-size:14px}
+#view-page{display:none}
+.view-bar{display:flex;align-items:center;justify-content:space-between;padding:9px 24px;border-bottom:0.5px solid var(--border);background:var(--bg);position:sticky;top:0;z-index:10}
+.back-btn{font-size:13px;color:var(--blue-text);cursor:pointer;background:none;border:none;padding:0;font-family:inherit}
+.back-btn:hover{text-decoration:underline}
+.form-wrap{max-width:680px}
+.form-title{font-size:21px;font-weight:500;margin-bottom:4px}
+.form-desc{font-size:13px;color:var(--text2);margin-bottom:1.75rem}
+.prog-lbl{font-size:12px;color:var(--text2);margin-bottom:5px}
+.prog-bar{height:3px;background:var(--bg3);border-radius:2px;margin-bottom:1.75rem;overflow:hidden}
+.prog-fill{height:100%;background:var(--blue);border-radius:2px;transition:width .25s}
+.sec-hdr{font-size:11px;font-weight:500;letter-spacing:.06em;color:var(--text2);text-transform:uppercase;border-bottom:0.5px solid var(--border);padding-bottom:5px;margin:2rem 0 1.25rem}
+.fblock{margin-bottom:1.35rem}
+.flabel{font-size:14px;color:var(--text);margin-bottom:6px;line-height:1.55}
+.req{color:var(--red);margin-left:2px}
+.fblock select,.fblock textarea,.fblock input[type=text],.fblock input[type=email],.fblock input[type=number],.fblock input[type=date]{
+  width:100%;font-size:14px;font-family:inherit;padding:8px 10px;
+  border:0.5px solid var(--border2);border-radius:var(--r);
+  background:var(--bg);color:var(--text)
+}
+.fblock select:focus,.fblock textarea:focus,.fblock input:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(55,138,221,.15)}
+.fblock textarea{resize:vertical;min-height:80px}
+.rgroup,.cgroup{display:flex;flex-direction:column;gap:7px}
+.ritem,.citem{display:flex;align-items:flex-start;gap:9px;font-size:14px;cursor:pointer;line-height:1.5}
+.ritem input,.citem input{margin-top:3px;width:15px;height:15px;accent-color:var(--blue);flex-shrink:0;cursor:pointer}
+.ferr{font-size:12px;color:var(--red-text);margin-top:4px;display:none}
+.ferr.show{display:block}
+.cbanner{border-radius:var(--r);padding:11px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:1.5rem;flex-wrap:wrap}
+.cbanner.pend{background:var(--blue-bg);border:0.5px solid rgba(55,138,221,.35)}
+.cbanner.conf{background:var(--green-bg);border:0.5px solid rgba(59,109,17,.3)}
+.cbanner.pend p{font-size:13px;color:var(--blue-text)}
+.cbanner.conf p{font-size:13px;color:var(--green-text)}
+.submit-row{margin-top:1.5rem;display:flex;gap:10px;flex-wrap:wrap}
+.submit-ok{display:none;margin-top:12px;background:var(--green-bg);color:var(--green-text);border-radius:var(--r);padding:10px 14px;font-size:13px}
+</style>
+</head>
+<body>
+
+<div id="upload-page">
+  <div class="topbar">
+    <div><div class="brand">Form Preview</div><div class="brand-sub">Upload · Share · Confirm</div></div>
+    <button class="btn-sm" onclick="showSetup()" style="font-size:12px;">Settings</button>
+  </div>
+  <div class="page">
+    <div class="card">
+      <h2>Upload form JSON</h2>
+      <p class="sub">Supports any JSON with an array of fields including skip logic, dropdowns, checklists and yes/no fields.</p>
+      <div class="drop" id="drop-zone" onclick="document.getElementById('fi').click()">
+        <svg class="drop-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+          <path d="M16 4v18M9 11l7-7 7 7M4 25h24"/>
+        </svg>
+        <p><strong>Click to upload</strong> or drag and drop</p>
+        <p style="font-size:12px;margin-top:3px">JSON files only</p>
+        <input type="file" id="fi" accept=".json,application/json">
+      </div>
+      <div class="err-box" id="upload-err"></div>
+    </div>
+    <div class="card">
+      <h2>Your forms</h2>
+      <p class="sub">Share the link with a team member to preview and confirm.</p>
+      <div class="flist" id="form-list"><div class="empty">No forms uploaded yet.</div></div>
+    </div>
+  </div>
+</div>
+
+<div id="view-page">
+  <div class="view-bar">
+    <button class="back-btn" onclick="goBack()">← Dashboard</button>
+    <span class="pill" id="view-pill"></span>
+  </div>
+  <div class="page">
+    <div id="confirm-wrap"></div>
+    <div id="form-render" class="form-wrap"></div>
+  </div>
+</div>
+
+<!-- SETUP PAGE -->
+<div id="setup-page" style="display:none;">
+  <div class="topbar">
+    <div><div class="brand">Form Preview</div><div class="brand-sub">Cloud setup</div></div>
+  </div>
+  <div class="page" style="max-width:520px;">
+    <div class="card">
+      <div style="font-size:17px;font-weight:500;margin-bottom:6px;">Connect to JSONBin</div>
+      <p style="font-size:13px;color:var(--text2);margin-bottom:1.25rem;">JSONBin is a free cloud database. Your forms are stored there so anyone with the share link can view and confirm from any device — no server needed.</p>
+      <div style="font-size:13px;margin-bottom:16px;padding:10px 14px;background:var(--bg2);border-radius:var(--radius);border:0.5px solid var(--border);">
+        <div style="font-weight:500;margin-bottom:8px;">How to get your free API key:</div>
+        <ol style="margin-left:18px;line-height:2.1;color:var(--text2);">
+          <li>Go to <span style="color:var(--blue-text);font-weight:500;">jsonbin.io</span> and sign up for free</li>
+          <li>Click <strong style="color:var(--text);">API Keys</strong> in your account dashboard</li>
+          <li>Copy your <strong style="color:var(--text);">Master Key</strong> and paste below</li>
+        </ol>
+      </div>
+      <label style="display:block;font-size:13px;font-weight:500;margin-bottom:5px;">Master API Key</label>
+      <input id="setup-key" type="password" placeholder="$2a$10$..." style="width:100%;margin-bottom:14px;font-family:monospace;font-size:13px;padding:8px 10px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);">
+      <label style="display:block;font-size:13px;font-weight:500;margin-bottom:4px;">Bin ID <span style="font-weight:400;color:var(--text2);">(leave blank — a new bin is created automatically)</span></label>
+      <input id="setup-bin" type="text" placeholder="auto-created if empty" style="width:100%;margin-bottom:18px;font-family:monospace;font-size:13px;padding:8px 10px;border:0.5px solid var(--border2);border-radius:var(--radius);background:var(--bg);color:var(--text);">
+      <button id="setup-save-btn" onclick="saveSetup()" style="padding:9px 24px;font-size:14px;background:var(--text);color:var(--bg);border:none;border-radius:var(--radius);cursor:pointer;font-family:inherit;">Save &amp; continue</button>
+      <div id="setup-err" style="display:none;margin-top:12px;font-size:13px;color:var(--red-text);"></div>
+      <div id="setup-status" style="display:none;margin-top:12px;font-size:13px;color:var(--green-text);">Connected! Bin ID: <strong id="setup-bin-display"></strong></div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── config ── */
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36);
+const sUrl=id=>location.href.split('?')[0]+'?form='+id+'&bin='+encodeURIComponent(_binId);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+
+/* ── JSONBin cloud storage ── */
+const BIN_URL='https://api.jsonbin.io/v3/b';
+let _apiKey='', _binId='';
+
+function getConfig(){ try{ const c=JSON.parse(localStorage.getItem('_fpconf')||'{}'); _apiKey=c.k||''; _binId=c.b||''; }catch{} }
+function setConfig(k,b){ _apiKey=k; _binId=b; localStorage.setItem('_fpconf',JSON.stringify({k,b})); }
+
+async function cloudLoad(){
+  if(!_apiKey||!_binId) return [];
+  try{
+    const r=await fetch(`${BIN_URL}/${_binId}/latest`,{headers:{'X-Master-Key':_apiKey}});
+    if(!r.ok) return [];
+    const d=await r.json();
+    return Array.isArray(d.record?.forms)?d.record.forms:[];
+  }catch{ return []; }
+}
+
+async function cloudSave(forms){
+  if(!_apiKey||!_binId) return false;
+  try{
+    const r=await fetch(`${BIN_URL}/${_binId}`,{
+      method:'PUT',
+      headers:{'Content-Type':'application/json','X-Master-Key':_apiKey},
+      body:JSON.stringify({forms})
+    });
+    return r.ok;
+  }catch{ return false; }
+}
+
+async function createBin(apiKey){
+  const r=await fetch(BIN_URL,{
+    method:'POST',
+    headers:{'Content-Type':'application/json','X-Master-Key':apiKey,'X-Bin-Name':'form-preview','X-Bin-Private':'false'},
+    body:JSON.stringify({forms:[]})
+  });
+  if(!r.ok) throw new Error('Invalid API key or JSONBin error ('+r.status+')');
+  const d=await r.json();
+  return d.metadata.id;
+}
+
+/* ── robust JSON parser ── */
+function robustParse(raw) {
+  // 1. Strip BOM
+  raw = raw.replace(/^\uFEFF/,'');
+  // 2. Strip leading line-number artifacts  "1\r\n\r\n2\r\n..."
+  raw = raw.replace(/^(\d+\r?\n\r?\n)+/gm,'').trim();
+  // 3. Find JSON start
+  const s=raw.search(/[\[{]/); if(s>0) raw=raw.slice(s);
+
+  // 4. Char-by-char sanitiser — replaces control chars ONLY inside string literals
+  //    Also handles escaped chars correctly so it never breaks escape sequences
+  function sanitise(str) {
+    const out=[];
+    let inStr=false, i=0;
+    while(i<str.length){
+      const c=str[i];
+      if(c==='\\' && inStr){
+        // escaped char — copy both backslash and next char unchanged
+        out.push(c, str[i+1]||''); i+=2; continue;
+      }
+      if(c==='"'){ inStr=!inStr; out.push(c); i++; continue; }
+      if(inStr && c.charCodeAt(0)<0x20){
+        // control char inside a string — replace with space
+        if(c==='\r' && str[i+1]==='\n'){ out.push(' '); i+=2; continue; }
+        out.push(' '); i++; continue;
+      }
+      out.push(c); i++;
+    }
+    return out.join('');
+  }
+
+  // 5. Auto-close truncated JSON — repairs files cut off mid-stream
+  function autoClose(str) {
+    const stack=[];
+    let inStr=false, esc=false;
+    for(const c of str){
+      if(esc){esc=false;continue;}
+      if(c==='\\' && inStr){esc=true;continue;}
+      if(c==='"'){inStr=!inStr;continue;}
+      if(inStr) continue;
+      if(c==='['||c==='{') stack.push(c==='['?']':'}');
+      else if((c===']'||c==='}')&&stack.length) stack.pop();
+    }
+    return str+stack.reverse().join('');
+  }
+
+  // 6. Remove trailing commas before } or ]
+  function stripCommas(str){ return str.replace(/,\s*([\]}])/g,'$1'); }
+
+  // attempt 1 — raw (works for well-formed files)
+  try{return JSON.parse(raw)}catch(_){}
+
+  // attempt 2 — sanitise embedded control chars first
+  let safe=sanitise(raw);
+  try{return JSON.parse(safe)}catch(_){}
+
+  // attempt 3 — also strip trailing commas
+  safe=stripCommas(safe);
+  try{return JSON.parse(safe)}catch(_){}
+
+  // attempt 4 — auto-close truncated file AFTER sanitising
+  //   (order matters: sanitise must run first so autoClose sees clean brackets)
+  safe=autoClose(safe);
+  try{return JSON.parse(safe)}catch(_){}
+
+  // attempt 5 — strip commas again after auto-close (truncation may expose dangling commas)
+  safe=stripCommas(safe);
+  try{return JSON.parse(safe)}catch(e){throw new Error('Could not parse JSON: '+e.message);}
+}
+
+/* ── normalise to internal format ── */
+function normalise(raw) {
+  let fields=[], title='Untitled Form';
+  if (Array.isArray(raw)) { fields=raw; }
+  else if (raw?.fields && Array.isArray(raw.fields)) { fields=raw.fields; title=raw.title||raw.name||title; }
+  else if (raw?.form?.fields) { fields=raw.form.fields; title=raw.form.title||title; }
+  else { const arr=Object.values(raw||{}).find(v=>Array.isArray(v)); if(arr)fields=arr; }
+  if (!fields.length) throw new Error('No fields array found in this JSON.');
+
+  const norm=fields.map(f=>{
+    const meta=f.metadata||{};
+    const rawType=(f.type||'').toLowerCase().trim();
+
+    // options — check multiple possible locations
+    let options=null;
+    if (Array.isArray(f.options)&&f.options.length) options=f.options;
+    const dd=meta.dropdown; if(!options&&dd&&Array.isArray(dd.options)&&dd.options.length) options=dd.options;
+    const cl=meta.checklist; if(!options&&cl&&Array.isArray(cl.options)&&cl.options.length) options=cl.options;
+    const dl=meta.datalist;  if(!options&&dl&&Array.isArray(dl.options)&&dl.options.length) options=dl.options;
+    if(!options&&Array.isArray(f.choices)&&f.choices.length) options=f.choices.map(c=>c.label||c.text||c.value||c);
+
+    // skip/dependent logic
+    let showIf=null;
+    const deps=meta.dependent;
+    if (Array.isArray(deps)&&deps.length) {
+      showIf=deps.map(d=>({
+        field:String(d.id||d.fieldId||d.field_id||''),
+        values:Array.isArray(d.shouldBeVisibleOn)?d.shouldBeVisibleOn:Array.isArray(d.values)?d.values:d.value?[d.value]:[]
+      })).filter(r=>r.field);
+    }
+    if (!showIf&&f.show_if) {
+      const si=f.show_if;
+      showIf=[{field:String(si.field||si.field_id||''),values:si.values||(si.value?[si.value]:[])}].filter(r=>r.field);
+    }
+    if (showIf&&!showIf.length) showIf=null;
+
+    // required
+    const required=Array.isArray(f.validations)
+      ?f.validations.some(v=>(v.name||'').toLowerCase()==='required')
+      :(f.required===true||f.required==='true');
+
+    const label=(f.fieldName||f.label||f.name||f.question||f.title||'').replace(/[\r\n\t]+/g,' ').trim();
+    return {id:String(f.id||Math.random()),label,type:rawType,required,options,showIf,skipTrigger:false};
+  });
+
+  // mark skip triggers
+  norm.forEach(n=>{
+    n.skipTrigger=norm.some(o=>o.showIf&&o.showIf.some(r=>r.field===n.id));
+  });
+
+  return {title, fields:norm};
+}
+
+/* ── dashboard ── */
+async function renderDash() {
+  const list=document.getElementById('form-list');
+  list.innerHTML='<div class="empty" id="dash-loading">Loading forms...</div>';
+  const forms=await cloudLoad();
+  if (!forms.length){list.innerHTML='<div class="empty">No forms uploaded yet.</div>';return;}
+  list.innerHTML=forms.map(f=>`
+    <div class="fitem">
+      <div class="fitem-name">${esc(f.title)}</div>
+      <div class="fmeta">
+        <span>${f.fieldCount} fields</span><span>${f.date}</span>
+        <span class="pill ${f.confirmed?'pill-conf':'pill-pend'}">${f.confirmed?'Confirmed':'Pending'}</span>
+      </div>
+      <div class="share-row">
+        <span class="share-url">${esc(sUrl(f.id))}</span>
+        <button class="btn-sm" onclick="copyLink('${f.id}',this)">Copy link</button>
+        <button class="btn-sm" onclick="viewForm('${f.id}')">Preview</button>
+        <button class="btn-sm btn-del" onclick="delForm('${f.id}')">Delete</button>
+      </div>
+    </div>`).join('');
+}
+
+function copyLink(id,btn){
+  navigator.clipboard.writeText(sUrl(id)).then(()=>{btn.textContent='Copied!';setTimeout(()=>btn.textContent='Copy link',1800)});
+}
+async function delForm(id){
+  if(!confirm('Delete this form?'))return;
+  const forms=(await cloudLoad()).filter(f=>f.id!==id);
+  await cloudSave(forms);
+  renderDash();
+}
+
+function handleFile(file) {
+  if(!file) return;
+  const reader=new FileReader();
+  reader.onload=async e=>{
+    try {
+      const raw=robustParse(e.target.result);
+      const {title,fields}=normalise(raw);
+      const btn=document.getElementById('upload-btn');
+      if(btn){btn.textContent='Saving...';btn.disabled=true;}
+      const forms=await cloudLoad();
+      forms.unshift({id:uid(),title,fields,fieldCount:fields.length,
+        date:new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}),
+        confirmed:false});
+      const ok=await cloudSave(forms);
+      if(btn){btn.textContent='Upload JSON';btn.disabled=false;}
+      if(!ok){showErr('Cloud save failed — check your API key in Settings.');return;}
+      document.getElementById('upload-err').style.display='none';
+      renderDash();
+    } catch(err){ showErr(err.message); }
+  };
+  reader.readAsText(file);
+}
+function showErr(m){const el=document.getElementById('upload-err');el.textContent=m;el.style.display='block';}
+
+const dz=document.getElementById('drop-zone');
+dz.addEventListener('dragover',e=>{e.preventDefault();dz.classList.add('over')});
+dz.addEventListener('dragleave',()=>dz.classList.remove('over'));
+dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');handleFile(e.dataTransfer.files[0])});
+document.getElementById('fi').addEventListener('change',e=>{if(e.target.files[0])handleFile(e.target.files[0])});
+
+/* ── routing ── */
+function viewForm(id){history.pushState({},'','?form='+id);showView(id);}
+function goBack(){history.pushState({},'',location.pathname);document.getElementById('view-page').style.display='none';document.getElementById('upload-page').style.display='block';renderDash();}
+window.addEventListener('popstate',()=>{
+  const id=new URLSearchParams(location.search).get('form');
+  if(id)showView(id); else{document.getElementById('view-page').style.display='none';document.getElementById('upload-page').style.display='block';renderDash();}
+});
+
+async function showView(id) {
+  document.getElementById('upload-page').style.display='none';
+  document.getElementById('view-page').style.display='block';
+  document.getElementById('form-render').innerHTML='<p style="color:var(--color-text-secondary);font-size:14px;">Loading form...</p>';
+  document.getElementById('confirm-wrap').innerHTML='';
+  const forms=await cloudLoad();
+  const form=forms.find(f=>f.id===id);
+  if(!form){
+    document.getElementById('form-render').innerHTML='<p style="color:var(--red-text)">Form not found. It may have been deleted or the link is wrong.</p>';
+    document.getElementById('view-pill').textContent='Not found';
+    return;
+  }
+  const pill=document.getElementById('view-pill');
+  pill.className='pill '+(form.confirmed?'pill-conf':'pill-pend');
+  pill.textContent=form.confirmed?'Confirmed':'Pending review';
+  const cw=document.getElementById('confirm-wrap');
+  cw.innerHTML=form.confirmed
+    ?`<div class="cbanner conf"><p>This form has been confirmed by a team member.</p></div>`
+    :`<div class="cbanner pend"><p>Review the form below, then confirm it looks correct.</p><button class="btn-sm btn-p" onclick="confirmForm('${id}')">Confirm form</button></div>`;
+  renderForm(form);
+}
+
+async function confirmForm(id){
+  const btn=event.target;
+  btn.textContent='Saving...';btn.disabled=true;
+  const forms=await cloudLoad();
+  const i=forms.findIndex(f=>f.id===id);
+  if(i>-1){forms[i].confirmed=true;await cloudSave(forms);}
+  showView(id);
+}
+
+/* ── form renderer ── */
+function renderForm(form) {
+  const fields=form.fields||[];
+  const vals={};        // id → string | string[]
+  const touched=new Set();
+
+  /* visibility — supports dropdown, yes_no, and checklist parents */
+  function visible(f){
+    if(!f.showIf||!f.showIf.length) return true;
+    return f.showIf.every(rule=>{
+      const parent=vals[rule.field];
+      const allowed=rule.values.map(v=>String(v).toLowerCase().trim());
+      if(Array.isArray(parent)){
+        return parent.some(s=>allowed.includes(String(s).toLowerCase().trim()));
+      }
+      return allowed.includes(String(parent||'').toLowerCase().trim());
+    });
+  }
+
+  function getOpts(f){
+    if(f.type==='yes_no') return [];
+    if(f.type==='checklist') return f.options||[];
+    if(f.type==='dropdown'){
+      if(!f.options||!f.options.length) return inferOpts(f);
+      const first=String(f.options[0]||'').trim();
+      if(first==='-'||first==='') return f.options;
+      return ['— select —',...f.options];
+    }
+    return [];
+  }
+
+  function inferOpts(f){
+    const l=f.label.toLowerCase();
+    if(l.includes('agree')||l.includes('disagree')||l.includes('scale')||l.includes('extent'))
+      return['— select —','1 – Strongly Disagree','2 – Disagree','3 – Neutral','4 – Agree','5 – Strongly Agree'];
+    if(l.includes('consent')||l.includes('do you')||l.includes('are you')||l.includes('does this'))
+      return['— select —','Yes','No'];
+    if(l.includes('significant')||l.includes('influenced'))
+      return['— select —','Not at all','Slightly','Moderately','Significantly','Very Significantly'];
+    if(l.includes('effective')||l.includes('how well'))
+      return['— select —','Very Ineffectively','Ineffectively','Neutral','Effectively','Very Effectively'];
+    return['— select —','Option A','Option B','Option C'];
+  }
+
+  function isAnswered(f){
+    const v=vals[f.id];
+    if(f.type==='checklist') return Array.isArray(v)&&v.length>0;
+    if(f.type==='yes_no') return v==='yes'||v==='no';
+    if(f.type==='dropdown') return v&&v!=='— select —'&&v!=='-';
+    return v&&String(v).trim().length>0;
+  }
+
+  function progress(){
+    const vis=fields.filter(f=>f.type!=='section'&&visible(f));
+    const ans=vis.filter(f=>isAnswered(f));
+    return{total:vis.length,answered:ans.length};
+  }
+
+  /* setValue — core state update, triggers full rebuild if skip logic affected */
+  function setVal(id,val){
+    vals[id]=val;
+    touched.add(id);
+    const affectsOthers=fields.some(f=>f.showIf&&f.showIf.some(r=>r.field===id));
+    if(affectsOthers) rebuild(); else patchProgress();
+  }
+
+  function patchProgress(){
+    const{total,answered}=progress();
+    const pct=total>0?Math.round(answered/total*100):0;
+    const pf=document.getElementById('_pf'); if(pf)pf.style.width=pct+'%';
+    const pl=document.getElementById('_pl'); if(pl)pl.textContent=answered+' of '+total+' answered';
+    // clear error for just-answered field
+    touched.forEach(id=>{
+      const f=fields.find(x=>x.id===id);
+      if(f&&isAnswered(f)){const e=document.getElementById('_e'+id);if(e)e.classList.remove('show');}
+    });
+  }
+
+  /* full DOM rebuild — called on skip trigger changes */
+  function rebuild(){
+    const inner=document.getElementById('_inner');
+    if(!inner) return;
+    inner.innerHTML='';
+
+    fields.forEach(f=>{
+      if(!visible(f)) return;
+
+      if(f.type==='section'){
+        const d=document.createElement('div');d.className='sec-hdr';d.textContent=f.label;inner.appendChild(d);return;
+      }
+
+      const block=document.createElement('div');block.className='fblock';block.id='_b'+f.id;
+
+      // label
+      const lbl=document.createElement('div');lbl.className='flabel';lbl.textContent=f.label;
+      if(f.required){const s=document.createElement('span');s.className='req';s.textContent=' *';lbl.appendChild(s);}
+      block.appendChild(lbl);
+
+      const opts=getOpts(f);
+
+      /* ── yes_no ── */
+      if(f.type==='yes_no'){
+        const g=document.createElement('div');g.className='rgroup';
+        ['yes','no'].forEach(v=>{
+          const lb=document.createElement('label');lb.className='ritem';
+          const inp=document.createElement('input');inp.type='radio';inp.name='_yn'+f.id;inp.value=v;
+          if(vals[f.id]===v)inp.checked=true;
+          inp.addEventListener('change',()=>setVal(f.id,v));
+          lb.appendChild(inp);lb.appendChild(document.createTextNode(v==='yes'?'Yes':'No'));
+          g.appendChild(lb);
+        });
+        block.appendChild(g);
+
+      /* ── dropdown ── */
+      } else if(f.type==='dropdown'){
+        const sel=document.createElement('select');
+        opts.forEach(o=>{const op=document.createElement('option');op.value=o;op.textContent=o;if(vals[f.id]===o)op.selected=true;sel.appendChild(op);});
+        if(!vals[f.id])sel.value=opts[0]||'';
+        sel.addEventListener('change',()=>setVal(f.id,sel.value));
+        block.appendChild(sel);
+
+      /* ── checklist ── */
+      } else if(f.type==='checklist'){
+        const g=document.createElement('div');g.className='cgroup';
+        opts.forEach(o=>{
+          const lb=document.createElement('label');lb.className='citem';
+          const inp=document.createElement('input');inp.type='checkbox';inp.value=o;
+          if((vals[f.id]||[]).includes(o))inp.checked=true;
+          inp.addEventListener('change',()=>{
+            const arr=(vals[f.id]||[]).slice();
+            if(inp.checked){if(!arr.includes(o))arr.push(o);}else{const i=arr.indexOf(o);if(i>-1)arr.splice(i,1);}
+            setVal(f.id,arr);
+          });
+          lb.appendChild(inp);lb.appendChild(document.createTextNode(o));g.appendChild(lb);
+        });
+        block.appendChild(g);
+
+      /* ── textbox ── */
+      } else if(f.type==='textbox'||f.type==='textarea'){
+        const ta=document.createElement('textarea');ta.placeholder='Type your answer…';ta.value=vals[f.id]||'';
+        ta.addEventListener('input',()=>setVal(f.id,ta.value));
+        block.appendChild(ta);
+
+      /* ── text / email / number / date ── */
+      } else {
+        const tp=['email','number','date'].includes(f.type)?f.type:'text';
+        const inp=document.createElement('input');inp.type=tp;inp.placeholder='Enter answer…';inp.value=vals[f.id]||'';
+        inp.addEventListener('input',()=>setVal(f.id,inp.value));
+        block.appendChild(inp);
+      }
+
+      // error msg
+      const err=document.createElement('div');err.className='ferr';err.id='_e'+f.id;err.textContent='This field is required.';
+      if(touched.has(f.id)&&!isAnswered(f))err.classList.add('show');
+      block.appendChild(err);
+      inner.appendChild(block);
+    });
+
+    patchProgress();
+  }
+
+  /* submit */
+  function doSubmit(){
+    let firstErr=null;
+    fields.filter(f=>f.type!=='section'&&visible(f)&&f.required).forEach(f=>{
+      if(!isAnswered(f)){
+        touched.add(f.id);
+        const e=document.getElementById('_e'+f.id);if(e)e.classList.add('show');
+        if(!firstErr)firstErr=document.getElementById('_b'+f.id);
+      }
+    });
+    if(firstErr){firstErr.scrollIntoView({behavior:'smooth',block:'center'});return;}
+    document.getElementById('_ok').style.display='block';
+    document.getElementById('_sbtn').style.display='none';
+  }
+
+  function doReset(){
+    Object.keys(vals).forEach(k=>delete vals[k]);touched.clear();
+    document.getElementById('_ok').style.display='none';
+    document.getElementById('_sbtn').style.display='';
+    rebuild();
+  }
+
+  /* scaffold */
+  const container=document.getElementById('form-render');
+  container.innerHTML=`
+    <div class="form-title">${esc(form.title)}</div>
+    <div class="form-desc">${fields.length} fields &nbsp;·&nbsp; Preview only — no data saved</div>
+    <div class="prog-lbl" id="_pl">0 of 0 answered</div>
+    <div class="prog-bar"><div class="prog-fill" id="_pf" style="width:0%"></div></div>
+    <div id="_inner"></div>
+    <div class="submit-row">
+      <button class="btn-p" id="_sbtn" onclick="_fSubmit()">Submit (preview)</button>
+      <button onclick="_fReset()">Reset</button>
+    </div>
+    <div class="submit-ok" id="_ok">Preview submitted — no data was saved.</div>`;
+
+  window._fSubmit=doSubmit;
+  window._fReset=doReset;
+  rebuild();
+}
+
+/* ── setup screen ── */
+function showSetup(){
+  document.getElementById('upload-page').style.display='none';
+  document.getElementById('view-page').style.display='none';
+  document.getElementById('setup-page').style.display='block';
+}
+function hideSetup(){
+  document.getElementById('setup-page').style.display='none';
+  document.getElementById('upload-page').style.display='block';
+}
+async function saveSetup(){
+  const k=document.getElementById('setup-key').value.trim();
+  if(!k){alert('Please enter your API key.');return;}
+  const btn=document.getElementById('setup-save-btn');
+  btn.textContent='Connecting...';btn.disabled=true;
+  try{
+    // try to load existing bin or create a new one
+    let b=document.getElementById('setup-bin').value.trim();
+    if(!b){
+      b=await createBin(k);
+    } else {
+      // validate existing bin
+      const r=await fetch(`https://api.jsonbin.io/v3/b/${b}/latest`,{headers:{'X-Master-Key':k}});
+      if(!r.ok) throw new Error('Could not access bin — check your Bin ID and API key.');
+    }
+    setConfig(k,b);
+    document.getElementById('setup-bin').value=b;
+    document.getElementById('setup-bin-display').textContent=b;
+    document.getElementById('setup-status').style.display='block';
+    btn.textContent='Save & continue';btn.disabled=false;
+    setTimeout(()=>{hideSetup();renderDash();},1200);
+  } catch(e){
+    btn.textContent='Save & continue';btn.disabled=false;
+    document.getElementById('setup-err').textContent=e.message;
+    document.getElementById('setup-err').style.display='block';
+  }
+}
+
+/* ── init ── */
+getConfig();
+const initId=new URLSearchParams(location.search).get('form');
+if(initId){
+  // viewer — no setup needed, bin ID comes from the URL context
+  // extract bin from URL param if present
+  const initBin=new URLSearchParams(location.search).get('bin');
+  if(initBin&&!_binId){ const k=new URLSearchParams(location.search).get('k')||''; setConfig(k,initBin); }
+  showView(initId);
+} else if(!_apiKey||!_binId){
+  showSetup();
+} else {
+  renderDash();
+}
+</script>
+</body>
+</html>
