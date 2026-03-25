@@ -125,9 +125,8 @@ button:active{transform:scale(.98)}
 </div>
 
 <div id="view-page">
-  <div class="view-bar">
-    <button class="back-btn" onclick="goBack()">← Dashboard</button>
-    <span class="pill" id="view-pill"></span>
+  <div class="view-bar" id="view-bar">
+    <!-- populated by showView() based on owner vs viewer mode -->
   </div>
   <div class="page">
     <div id="confirm-wrap"></div>
@@ -425,18 +424,42 @@ dz.addEventListener('drop',e=>{e.preventDefault();dz.classList.remove('over');ha
 document.getElementById('fi').addEventListener('change',e=>{if(e.target.files[0])handleFile(e.target.files[0])});
 
 /* ── routing ── */
-function viewForm(id){history.pushState({},'','?form='+id);showView(id);}
+function viewForm(id){history.pushState({},'','?form='+id+'&bin='+encodeURIComponent(_binId));showView(id,true);}
 function goBack(){history.pushState({},'',location.pathname);document.getElementById('view-page').style.display='none';document.getElementById('upload-page').style.display='block';renderDash();}
 window.addEventListener('popstate',()=>{
-  const id=new URLSearchParams(location.search).get('form');
-  if(id)showView(id); else{document.getElementById('view-page').style.display='none';document.getElementById('upload-page').style.display='block';renderDash();}
+  const p=new URLSearchParams(location.search);
+  const id=p.get('form');
+  if(id){
+    const isOwner=!!_apiKey;
+    showView(id,isOwner);
+  } else {
+    document.getElementById('view-page').style.display='none';
+    document.getElementById('upload-page').style.display='block';
+    renderDash();
+  }
 });
 
-async function showView(id) {
+async function showView(id, isOwner) {
   document.getElementById('upload-page').style.display='none';
   document.getElementById('view-page').style.display='block';
-  document.getElementById('form-render').innerHTML='<p style="color:var(--color-text-secondary);font-size:14px;">Loading form...</p>';
+  document.getElementById('form-render').innerHTML='<p style="color:var(--text2);font-size:14px;">Loading form...</p>';
   document.getElementById('confirm-wrap').innerHTML='';
+
+  // Topbar: owner sees back + settings, viewer sees only the form name pill
+  const bar=document.getElementById('view-bar');
+  if(isOwner){
+    bar.innerHTML=`
+      <button class="back-btn" onclick="goBack()">← Dashboard</button>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="pill" id="view-pill"></span>
+        <button class="btn-sm" onclick="showSetup()" style="font-size:12px;">Settings</button>
+      </div>`;
+  } else {
+    bar.innerHTML=`
+      <div style="font-size:14px;font-weight:500;color:var(--text);">Form Preview</div>
+      <span class="pill" id="view-pill"></span>`;
+  }
+
   const forms=await cloudLoad();
   const form=forms.find(f=>f.id===id);
   if(!form){
@@ -449,7 +472,7 @@ async function showView(id) {
   pill.textContent=form.confirmed?'Confirmed':'Pending review';
   const cw=document.getElementById('confirm-wrap');
   cw.innerHTML=form.confirmed
-    ?`<div class="cbanner conf"><p>This form has been confirmed by a team member.</p></div>`
+    ?`<div class="cbanner conf"><p>This form has been confirmed.</p></div>`
     :`<div class="cbanner pend"><p>Review the form below, then confirm it looks correct.</p><button class="btn-sm btn-p" onclick="confirmForm('${id}')">Confirm form</button></div>`;
   renderForm(form);
 }
@@ -722,9 +745,9 @@ async function saveSetup(){
 getConfig();  // loads localStorage config AND picks up ?bin= from URL
 const initId=new URLSearchParams(location.search).get('form');
 if(initId){
-  // Viewer mode: bin ID already loaded from URL by getConfig()
-  // No API key required — cloudLoad() does a public read
-  showView(initId);
+  // isOwner = true only if this browser has the master API key saved
+  const isOwner=!!_apiKey;
+  showView(initId, isOwner);
 } else if(!_apiKey||!_binId){
   showSetup();
 } else {
